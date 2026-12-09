@@ -139,11 +139,15 @@ floodsafe-kerala/
 
 ## Roadmap ideas
 
+
 - Load flood layers from KSDMA or GeoJSON instead of circles
 - Add live rainfall and river-level data
 - Route to the nearest hospital automatically
 - Export results as PDF or CSV
 - Compute traffic, road width and condition from OSM tags
+
+- Screenshots sample
+- 
 
 ---
 
