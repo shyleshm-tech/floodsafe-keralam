@@ -2,6 +2,10 @@
 
 **Emergency route safety planning for flood-prone areas of Kerala.**
 
+**Link** 
+https://shyleshm-tech.github.io/floodsafe-keralam/
+
+
 FloodSafe Kerala is a single-page web app that finds up to three distinct real-road routes between two points, scores each one for safety using an **Analytic Hierarchy Process (AHP)** model, and shows the results on an interactive map. A live ambulance animation drives the selected route, and areas affected by the **2018 Kerala floods** are overlaid so you can see which routes pass through them.
 
 > **Status:** academic / research prototype. Flood zones are approximations, not an official hazard map (see [Flood data](#flood-data-assumptions)).
