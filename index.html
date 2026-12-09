@@ -4,766 +4,480 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>FloodSafe Kerala | AHP Emergency Route Safety</title>
-
-<link rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      crossorigin=""/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;color:#172033}
-header{background:#0b3954;color:white;padding:20px 28px}
-header h1{margin:0 0 5px;font-size:28px}
-header p{margin:0;opacity:.9}
-.container{max-width:1400px;margin:auto;padding:18px}
-.grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
-.card{background:white;border-radius:12px;padding:18px;box-shadow:0 3px 12px rgba(0,0,0,.08);margin-bottom:16px}
-h2,h3{margin-top:0}
-label{font-weight:700;font-size:14px;display:block;margin:12px 0 6px}
-input,select,button{width:100%;padding:10px;border:1px solid #ccd5df;border-radius:7px;font-size:14px}
-button{background:#0b6e99;color:white;border:0;font-weight:700;cursor:pointer;margin-top:12px}
-button:hover{background:#095b7e}
-button.secondary{background:#64748b}
-#map{height:600px;border-radius:10px}
-.status{padding:10px;border-radius:8px;background:#eef5f9;font-size:13px;line-height:1.45}
-.weights table,.results table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}
-th{background:#f7f9fb}
-.best{background:#eaf8ee}
-.badge{display:inline-block;padding:4px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.safe{background:#d8f3df;color:#176b32}
-.info{background:#e1effa;color:#155b83}
-.warn{background:#fff2cc;color:#7a5a00}
-.legend{background:white;padding:10px;border-radius:8px;box-shadow:0 1px 5px #999;font-size:12px}
-.small{font-size:12px;color:#667085}
-.route-box{padding:10px;border-left:4px solid #0b6e99;background:#f8fafc;margin:8px 0}
-.error{color:#b42318;font-weight:700}
+:root{--ink:#fff;--mute:rgba(235,235,245,.62);--g:#30d158;--b:#0a84ff;--p:#ff453a;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.18);--spring:cubic-bezier(.32,.72,0,1);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;color:var(--ink);background:#000;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before,body::after,.blob{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(110px);opacity:.5;animation:drift 26s ease-in-out infinite alternate}
+body::before{width:560px;height:560px;background:#0a84ff;top:-160px;left:-120px}
+body::after{width:520px;height:520px;background:#5e5ce6;bottom:-160px;right:-100px;animation-delay:-10s}
+.blob{width:420px;height:420px;background:#30d158;opacity:.28;top:40%;left:45%;animation-delay:-5s}
+@keyframes drift{to{transform:translate(110px,70px) scale(1.18)}}
+header{padding:30px 34px 10px;display:flex;align-items:center;gap:16px;animation:rise 1s var(--spring) both}
+@keyframes rise{from{opacity:0;transform:translateY(-14px)}}
+.logo{font-size:30px;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#0a84ff,#5e5ce6);box-shadow:0 8px 24px rgba(10,132,255,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+header h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.8px}
+header p{margin:3px 0 0;color:var(--mute);font-size:13px}
+.container{max-width:1500px;margin:auto;padding:14px 24px 34px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:20px}
+.card{background:var(--glass);backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);border:.5px solid var(--edge);border-radius:28px;padding:22px;margin-bottom:20px;box-shadow:0 16px 50px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.22)}
+h2{margin:0 0 12px;font-size:21px;font-weight:700;letter-spacing:-.4px}
+h3{margin:0 0 10px;font-size:17px;font-weight:600;letter-spacing:-.2px}
+label{font-weight:500;font-size:12px;display:block;margin:14px 0 6px 4px;color:var(--mute)}
+input,button{width:100%;padding:13px 16px;border-radius:14px;font:inherit;font-size:15px;transition:all .45s var(--spring)}
+input{background:rgba(120,120,128,.24);border:0;color:var(--ink)}
+input::placeholder{color:rgba(235,235,245,.35)}
+input:focus{outline:0;background:rgba(120,120,128,.36);box-shadow:0 0 0 3px rgba(10,132,255,.55)}
+input::file-selector-button{background:rgba(255,255,255,.16);color:var(--ink);border:0;padding:7px 14px;border-radius:20px;margin-right:12px;cursor:pointer;font:inherit;font-size:13px}
+button{background:var(--b);color:#fff;border:0;font-weight:600;cursor:pointer;margin-top:12px;position:relative;overflow:hidden;border-radius:30px}
+button:hover{filter:brightness(1.12);transform:scale(1.015)}
+button:active{transform:scale(.96);filter:brightness(.9)}
+button.secondary{background:rgba(120,120,128,.3);color:var(--ink)}
+button.loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:shine 1.1s infinite}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+:focus-visible{outline:2px solid #64d2ff;outline-offset:2px}
+.status{padding:13px 16px;border-radius:18px;background:rgba(10,132,255,.16);font-size:13px;line-height:1.6;margin-top:14px}
+.small{font-size:12px;color:var(--mute);line-height:1.5}
+.error{color:#ff6961;font-weight:600}
+.tipbox{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(120,120,128,.2);margin-top:14px;font-size:13px;color:var(--mute);line-height:1.45}
+.tipbox span{font-size:22px}
 .suggestions{position:relative;z-index:2000}
-.suggestion{padding:9px;background:white;border:1px solid #e5e7eb;border-top:0;cursor:pointer;font-size:13px}
-.suggestion:hover{background:#f1f5f9}
-.destination-marker{background:#dc2626;border-radius:50%;width:18px;height:18px;border:3px solid white;box-shadow:0 1px 5px #555}
-@media(max-width:900px){.grid{grid-template-columns:1fr}#map{height:500px}}
+.suggestion{padding:11px 14px;background:rgba(40,40,48,.92);backdrop-filter:blur(24px);border-bottom:.5px solid var(--edge);cursor:pointer;font-size:13px;transition:background .25s}
+.suggestion:first-child{border-radius:14px 14px 0 0;margin-top:6px}.suggestion:last-child{border-radius:0 0 14px 14px;border:0}
+.suggestion:hover{background:rgba(10,132,255,.5)}
+.wrow{display:grid;grid-template-columns:130px 1fr 46px;gap:10px;align-items:center;font-size:12px;padding:9px 0;border-bottom:.5px solid rgba(255,255,255,.08)}
+.wrow:last-child{border:0}
+.bar{height:6px;border-radius:9px;background:rgba(120,120,128,.3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#64d2ff,var(--b));width:0;transition:width 1.3s var(--spring)}
+#mapWrap{position:relative;padding:8px}
+#map{height:640px;border-radius:22px;background:#111}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:rgba(40,40,48,.78);backdrop-filter:blur(24px) saturate(180%);color:var(--ink);border:.5px solid var(--edge);border-radius:18px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
+.leaflet-bar{border:0!important;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.leaflet-bar a{background:rgba(40,40,48,.7);backdrop-filter:blur(20px);color:var(--ink);border-color:rgba(255,255,255,.12)}
+.leaflet-control-attribution{background:rgba(0,0,0,.4)!important;color:var(--mute)!important;border-radius:10px 0 0 0}
+.leaflet-control-attribution a{color:#64d2ff!important}
+.maphint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:800;padding:12px 20px;border-radius:30px;background:rgba(40,40,48,.55);backdrop-filter:blur(26px) saturate(190%);border:.5px solid var(--edge);box-shadow:0 10px 34px rgba(0,0,0,.45);font-size:14px;font-weight:500;white-space:nowrap;display:flex;gap:10px;align-items:center;pointer-events:none;transition:all .5s var(--spring)}
+.maphint i{width:10px;height:10px;border-radius:50%;animation:ping 1.6s ease-out infinite}
+.hud{position:absolute;left:24px;top:24px;z-index:800;width:262px;padding:16px;border-radius:24px;background:rgba(40,40,48,.5);backdrop-filter:blur(28px) saturate(190%);border:.5px solid var(--edge);box-shadow:0 12px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:opacity .6s var(--spring),transform .6s var(--spring)}
+.hud.off{opacity:0;transform:translateY(-14px) scale(.96);pointer-events:none}
+.hud b{font-size:14px;font-weight:600}.hud .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:10px 0}
+.hud .bar{height:5px}.hud .bar i{transition:none;background:linear-gradient(90deg,#ff9f0a,#ff453a)}
+.hud .ctl{display:flex;gap:4px;margin-top:12px;padding:3px;border-radius:14px;background:rgba(120,120,128,.28)}
+.hud .ctl button{margin:0;padding:7px 4px;font-size:12px;background:transparent;border-radius:11px;font-weight:600}
+.hud .ctl button.on{background:rgba(255,255,255,.9);color:#000;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;position:absolute;right:24px;top:24px;z-index:800;justify-content:flex-end;max-width:50%}
+.chip{width:auto;margin:0;padding:8px 14px;background:rgba(40,40,48,.55);backdrop-filter:blur(24px);color:var(--ink);border:.5px solid var(--edge);font-size:12px}
+.chip.off{opacity:.4}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#routeCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:8px}
+.rc{padding:18px;border-radius:24px;background:rgba(255,255,255,.07);border:.5px solid var(--edge);cursor:pointer;transition:all .5s var(--spring);animation:pop .7s var(--spring) both}
+.rc:hover{transform:translateY(-4px)}
+.rc.sel{background:rgba(255,255,255,.15);box-shadow:0 0 0 2px var(--c),0 14px 40px color-mix(in srgb,var(--c) 38%,transparent)}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}}
+.rc .top{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.rc .score{font-size:34px;font-weight:700;letter-spacing:-1px;color:var(--c);margin:8px 0 4px}
+.rc .bar i{background:var(--c)}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(48,209,88,.22);color:#5ee07f}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+.tags span{font-size:11px;padding:4px 9px;border-radius:12px;background:rgba(120,120,128,.28);color:var(--mute)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:12px 10px;border-bottom:.5px solid rgba(255,255,255,.1);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:12px}
+tr.best td{background:rgba(48,209,88,.12)}
+tbody tr:hover td{background:rgba(255,255,255,.06)}
+.route-box{padding:14px 16px;border-radius:18px;background:rgba(48,209,88,.14);margin-bottom:14px;font-size:14px;line-height:1.7}
+.legend{background:rgba(40,40,48,.6);backdrop-filter:blur(20px);color:var(--ink);padding:10px 14px;border-radius:16px;border:.5px solid var(--edge);font-size:11px;line-height:1.8}
+.pin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;position:relative;box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:grab}
+.pin::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:2px solid currentColor;animation:ping 1.8s ease-out infinite;pointer-events:none}
+@keyframes ping{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+.amb{position:relative;width:46px;height:46px}
+.amb .glow{position:absolute;inset:4px;border-radius:50%;animation:siren .7s steps(1) infinite alternate;filter:blur(7px)}
+@keyframes siren{from{background:#ff453a}to{background:#0a84ff}}
+.amb .em{position:absolute;inset:0;font-size:34px;line-height:46px;text-align:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));transition:transform .3s var(--spring)}
+.route-flow{stroke-dasharray:2 18;stroke-linecap:round;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.route-main{transition:opacity .5s}
+@media(max-width:980px){.grid{grid-template-columns:1fr}#map{height:540px}.hud{width:210px}.chips{top:auto;bottom:70px;right:14px;max-width:80%}.maphint{font-size:12px;white-space:normal;text-align:center;width:86%}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
-
 <body>
+<div class="blob"></div>
 <header>
-  <h1>🌊 FloodSafe Kerala</h1>
-  <p>Emergency Route Safety Planning System — Survey-derived AHP + Road Dataset + Real Road Routing</p>
+  <div class="logo">🌊</div>
+  <div><h1>FloodSafe Kerala</h1><p>Emergency route safety planning — survey-derived AHP, road dataset and real road routing</p></div>
 </header>
 
-<div class="container">
-<div class="grid">
-
+<div class="container"><div class="grid">
 <aside>
+  <div class="card">
+    <h2>Plan a route</h2>
+    <label>Starting point</label>
+    <input id="start" placeholder="Search a starting point" autocomplete="off">
+    <div id="startSuggestions" class="suggestions"></div>
+    <label>Destination</label>
+    <input id="destination" placeholder="Search a destination" autocomplete="off">
+    <div id="destinationSuggestions" class="suggestions"></div>
+    <div class="tipbox"><span>👆</span><div>Search above, or just <b>tap the map</b>: first tap sets the start, second sets the destination. Drag a pin to fine-tune.</div></div>
+    <button id="goBtn" onclick="calculateRoutes()">Find safest route</button>
+    <button class="secondary" onclick="loadDemo()">Reset demo data</button>
+    <div id="status" class="status">Ready. Tap the map to set your start.</div>
+  </div>
 
-<div class="card">
-<h2>Study Area</h2>
+  <div class="card">
+    <h3>Road dataset</h3>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    <p class="small">Upload Excel or CSV with Route, Flooding, Traffic Congestion, Road Condition, Road Width, Road Blockages and Hospital Accessibility. Map geometry and distance come from real roads; your values feed the AHP score.</p>
+  </div>
 
-<label>Starting Point</label>
-<input id="start" placeholder="Search starting point like Google Maps" autocomplete="off">
-<div id="startSuggestions" class="suggestions"></div>
+  <div class="card">
+    <h3>AHP weights</h3>
+    <p class="small">Geometric-mean aggregation of 20 survey responses (CR = 0.028).</p>
+    <div id="weightTable"></div>
+  </div>
 
-<label>Destination</label>
-<input id="destination" placeholder="Search destination like Google Maps" autocomplete="off">
-<div id="destinationSuggestions" class="suggestions"></div>
-<p class="small">Search either endpoint and select a suggestion. Use the buttons below to choose which endpoint a map click sets.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" type="button" onclick="setMapMode('start')">📍 Select Start on Map</button><button class="secondary" type="button" onclick="setMapMode('destination')">📍 Select Destination on Map</button></div>
-
-<button onclick="calculateRoutes()">Calculate Real Routes & Safety</button>
-<p class="small">Both endpoints are independent. Nothing is automatically forced to Kottayam or another study location.</p>
-<button class="secondary" onclick="loadDemo()">Reset Demo Data</button>
-
-<div id="status" class="status" style="margin-top:12px">
-Ready. Click <b>Calculate Real Routes & Safety</b>.
-</div>
-</div>
-
-<div class="card">
-<h3>Road Dataset</h3>
-<input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
-<p class="small">
-Upload an Excel/CSV file containing Flooding, Traffic Congestion,
-Road Condition, Road Width, Road Blockages and Hospital Accessibility.
-The map geometry and distance come from the real road alternatives; the uploaded
-qualitative values are used as the AHP safety attributes.
-</p>
-</div>
-
-<div class="card weights">
-<h3>Actual AHP Weights</h3>
-<p class="small">Calculated from the 20-response AHP questionnaire using geometric-mean aggregation of the reciprocal pairwise matrices.</p>
-<table>
-<thead><tr><th>Parameter</th><th>Weight</th></tr></thead>
-<tbody id="weightTable"></tbody>
-</table>
-</div>
-
-<div class="card">
-<h3>Scoring Rules</h3>
-<div class="small">
-<b>Distance:</b> shorter road distance = higher score.<br>
-<b>Flooding:</b> Low=1, Medium=0.5, High=0.<br>
-<b>Traffic:</b> Low=1, Medium=0.5, High=0.<br>
-<b>Road Condition:</b> Good=1, Fair=0.5, Poor=0.<br>
-<b>Road Width:</b> Wide=1, Medium=0.5, Narrow=0.<br>
-<b>Road Blockages:</b> None=1, Minor=0.5, Major=0.<br>
-<b>Hospital Accessibility:</b> Direct=1, Moderate=0.5, Indirect=0.
-</div>
-</div>
-
+  <div class="card">
+    <h3>Scoring rules</h3>
+    <div class="small"><b>Distance:</b> shorter = higher.<br><b>Flooding / Traffic:</b> Low 1, Medium 0.5, High 0.<br><b>Condition:</b> Good 1, Fair 0.5, Poor 0.<br><b>Width:</b> Wide 1, Medium 0.5, Narrow 0.<br><b>Blockages:</b> None 1, Minor 0.5, Major 0.<br><b>Hospital access:</b> Direct 1, Moderate 0.5, Indirect 0.</div>
+  </div>
 </aside>
 
 <main>
-<div class="card">
-<div id="map"></div>
-</div>
+  <div class="card" id="mapWrap">
+    <div id="map"></div>
+    <div class="hud off" id="hud">
+      <b id="hudName">🚑 Ambulance</b>
+      <div class="meta"><span id="hudKm">—</span><span id="hudEta">—</span></div>
+      <div class="bar"><i id="hudBar" style="width:0"></i></div>
+      <div class="ctl">
+        <button class="secondary" id="pauseBtn" onclick="togglePause()">Pause</button>
+        <button class="secondary sp on" onclick="setSpeed(1,this)">1×</button>
+        <button class="secondary sp" onclick="setSpeed(2,this)">2×</button>
+        <button class="secondary sp" onclick="setSpeed(4,this)">4×</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="maphint" id="mapHint"></div>
+  </div>
 
-<div class="card results">
-<h2>Route Ranking</h2>
-<div id="bestRoute"></div>
-<table>
-<thead>
-<tr>
-<th>Rank</th><th>Route</th><th>Actual Distance</th><th>Safety Score</th>
-<th>Flooding</th><th>Traffic</th><th>Condition</th><th>Width</th>
-<th>Blockages</th><th>Hospital</th>
-</tr>
-</thead>
-<tbody id="resultsBody"></tbody>
-</table>
-<p class="small">
-The three route safety profiles keep your supplied qualitative data. Their geometry and distance now come directly from genuine OSRM road alternatives between the user-selected start and destination. No study location is forced as a waypoint.
-</p>
-</div>
+  <div class="card results">
+    <h2>Route ranking</h2>
+    <div id="bestRoute"><p class="small">Routes appear here. Select a route card to send the ambulance along it.</p></div>
+    <div id="routeCards"></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Rank</th><th>Route</th><th>Distance</th><th>Safety</th><th>Flooding</th><th>Traffic</th><th>Condition</th><th>Width</th><th>Blockages</th><th>Hospital</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table></div>
+    <p class="small" style="margin-top:12px">Safety profiles come from your supplied data. Geometry and distance come from real OSRM road alternatives between your chosen endpoints; no study location is forced as a waypoint.</p>
+  </div>
 </main>
-
-</div>
-</div>
+</div></div>
 
 <script>
-/* ============================================================
-   FLOODSAFE KERALA
-   AHP weights calculated from the supplied 20-response survey.
-   These are NOT assumed weights.
-   ============================================================ */
+const AHP_WEIGHTS={"Distance":0.07123669,"Flooding":0.18507091,"Traffic Congestion":0.12913346,"Road Condition":0.14716947,"Road Width":0.08876404,"Road Blockages":0.13501358,"Hospital Accessibility":0.24361186};
+const demoData=()=>[
+ {Route:"Route 1",Flooding:"Low","Traffic Congestion":"Medium","Road Condition":"Good","Road Width":"Wide","Road Blockages":"None","Hospital Accessibility":"Direct"},
+ {Route:"Route 2",Flooding:"Medium","Traffic Congestion":"Low","Road Condition":"Fair","Road Width":"Wide","Road Blockages":"Minor","Hospital Accessibility":"Moderate"},
+ {Route:"Route 3",Flooding:"High","Traffic Congestion":"Medium","Road Condition":"Fair","Road Width":"Medium","Road Blockages":"Major","Hospital Accessibility":"Indirect"}];
+let routeData=demoData();
+const COLORS=["#30d158","#0a84ff","#ff453a"];
+let map,layers=[],scored=[],sel=0,markerLayer=L.layerGroup(),mapSelectionMode="destination";
+let startMarker=null,destMarker=null,amb=null,trail=null,raf=null,paused=false,speed=1,anim=null;
 
-const AHP_WEIGHTS = {
-  "Distance": 0.07123669,
-  "Flooding": 0.18507091,
-  "Traffic Congestion": 0.12913346,
-  "Road Condition": 0.14716947,
-  "Road Width": 0.08876404,
-  "Road Blockages": 0.13501358,
-  "Hospital Accessibility": 0.24361186
-};
-
-const CR = 0.02779718;
-
-/* Demo qualitative road data.
-   Distance is deliberately ignored and replaced by actual OSRM distance. */
-let routeData = [
-  {
-    Route:"Route 1",
-    Flooding:"Low",
-    "Traffic Congestion":"Medium",
-    "Road Condition":"Good",
-    "Road Width":"Wide",
-    "Road Blockages":"None",
-    "Hospital Accessibility":"Direct"
-  },
-  {
-    Route:"Route 2",
-    Flooding:"Medium",
-    "Traffic Congestion":"Low",
-    "Road Condition":"Fair",
-    "Road Width":"Wide",
-    "Road Blockages":"Minor",
-    "Hospital Accessibility":"Moderate"
-  },
-  {
-    Route:"Route 3",
-    Flooding:"High",
-    "Traffic Congestion":"Medium",
-    "Road Condition":"Fair",
-    "Road Width":"Medium",
-    "Road Blockages":"Major",
-    "Hospital Accessibility":"Indirect"
-  }
-];
-
-let map;
-let routeLayers=[];
-let markerLayer=L.layerGroup();
-
-const COLORS = ["#159447","#2563eb","#dc2626"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+const pinIcon=(c,e)=>L.divIcon({className:"",iconSize:[20,20],iconAnchor:[10,10],html:`<div class="pin" style="background:${c};color:${c}"></div>`});
 
 function initMap(){
-  map=L.map("map").setView([9.50,76.55],11);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-    maxZoom:19,
-    attribution:"© OpenStreetMap contributors"
-  }).addTo(map);
-
+  map=L.map("map",{zoomAnimation:true,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:90}).setView([9.50,76.55],11);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap contributors © CARTO"}).addTo(map);
   markerLayer.addTo(map);
-
   L.control.scale().addTo(map);
-
-  const legend=L.control({position:"bottomright"});
-  legend.onAdd=function(){
-    const div=L.DomUtil.create("div","legend");
-    div.innerHTML="<b>Route meaning</b><br>🟢 Highest AHP safety score<br>🔵 Other route<br>🔴 Other route";
-    return div;
-  };
-  legend.addTo(map);
-
-  // Map-click destination selection must be registered AFTER map creation.
-  map.on("click",function(e){
-    setEndpointFromMap(e.latlng.lat,e.latlng.lng,mapSelectionMode);
-  });
+  const lg=L.control({position:"bottomright"});
+  lg.onAdd=()=>{const d=L.DomUtil.create("div","legend");d.innerHTML="<b>Routes</b><br><span style='color:#30d158'>●</span> Safest by AHP<br><span style='color:#0a84ff'>●</span> Second<br><span style='color:#ff453a'>●</span> Third<br>🚑 Live ambulance";return d};
+  lg.addTo(map);
+  map.on("click",e=>mapTap(e.latlng.lat,e.latlng.lng));
+  updateHint();
 }
 
-function normalizeText(v){
-  return String(v ?? "").trim().toLowerCase();
-}
-
-function qualitativeScore(value, parameter){
-  const v=normalizeText(value);
-
-  if(parameter==="Flooding" || parameter==="Traffic Congestion"){
-    if(v==="low") return 1;
-    if(v==="medium" || v==="moderate") return .5;
-    if(v==="high") return 0;
-  }
-
-  if(parameter==="Road Condition"){
-    if(v==="good") return 1;
-    if(v==="fair" || v==="medium") return .5;
-    if(v==="poor") return 0;
-  }
-
-  if(parameter==="Road Width"){
-    if(v==="wide") return 1;
-    if(v==="medium" || v==="moderate") return .5;
-    if(v==="narrow") return 0;
-  }
-
-  if(parameter==="Road Blockages"){
-    if(v==="none" || v==="no") return 1;
-    if(v==="minor") return .5;
-    if(v==="major") return 0;
-  }
-
-  if(parameter==="Hospital Accessibility"){
-    if(v==="direct") return 1;
-    if(v==="moderate") return .5;
-    if(v==="indirect") return 0;
-  }
-
-  return 0;
-}
-
-function distanceScore(distance, min, max){
-  if(max===min) return 1;
-  return (max-distance)/(max-min);
-}
-
+/* ---------- scoring ---------- */
+const norm=v=>String(v??"").trim().toLowerCase();
+const SC={Flooding:{low:1,medium:.5,moderate:.5,high:0},"Traffic Congestion":{low:1,medium:.5,moderate:.5,high:0},"Road Condition":{good:1,fair:.5,medium:.5,poor:0},"Road Width":{wide:1,medium:.5,moderate:.5,narrow:0},"Road Blockages":{none:1,no:1,minor:.5,major:0},"Hospital Accessibility":{direct:1,moderate:.5,indirect:0}};
+const qScore=(v,p)=>SC[p]?.[norm(v)]??0;
 function calculateScores(routes){
-  const distances=routes.map(r=>Number(r.Distance));
-  const min=Math.min(...distances);
-  const max=Math.max(...distances);
-
+  const d=routes.map(r=>+r.Distance),min=Math.min(...d),max=Math.max(...d);
   return routes.map(r=>{
-    const componentScores={
-      "Distance":distanceScore(Number(r.Distance),min,max),
-      "Flooding":qualitativeScore(r.Flooding,"Flooding"),
-      "Traffic Congestion":qualitativeScore(r["Traffic Congestion"],"Traffic Congestion"),
-      "Road Condition":qualitativeScore(r["Road Condition"],"Road Condition"),
-      "Road Width":qualitativeScore(r["Road Width"],"Road Width"),
-      "Road Blockages":qualitativeScore(r["Road Blockages"],"Road Blockages"),
-      "Hospital Accessibility":qualitativeScore(r["Hospital Accessibility"],"Hospital Accessibility")
-    };
-
-    let total=0;
-    for(const p in AHP_WEIGHTS){
-      total += AHP_WEIGHTS[p]*componentScores[p];
-    }
-
-    return {...r, componentScores, SafetyScore:total};
+    const c={Distance:max===min?1:(max-r.Distance)/(max-min)};
+    for(const p in SC)c[p]=qScore(r[p],p);
+    let t=0;for(const p in AHP_WEIGHTS)t+=AHP_WEIGHTS[p]*c[p];
+    return {...r,componentScores:c,SafetyScore:t};
   });
 }
 
-/* User-selected endpoints are always used directly. No study location is forced as a waypoint. */
-
+/* ---------- routing (logic unchanged) ---------- */
 async function geocodeEndpoint(place){
-  const url =
-    "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q="+
-    encodeURIComponent(place);
-
-  const response=await fetch(url,{
-    headers:{"Accept":"application/json"}
-  });
-
-  if(!response.ok) throw new Error("Could not search for: "+place);
-
-  const data=await response.json();
-
-  if(!data.length) throw new Error("Could not find the place: "+place);
-
-  return {
-    lat:Number(data[0].lat),
-    lon:Number(data[0].lon),
-    display:data[0].display_name
-  };
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q="+encodeURIComponent(place),{headers:{Accept:"application/json"}});
+  if(!r.ok)throw new Error("Could not search for: "+place);
+  const d=await r.json();if(!d.length)throw new Error("Could not find the place: "+place);
+  return {lat:+d[0].lat,lon:+d[0].lon,display:d[0].display_name};
 }
-
-async function getRoadRoute(points,alternatives=false){
-  const coords=points.map(p=>`${p.lon},${p.lat}`).join(";");
-
-  const url=
-    "https://router.project-osrm.org/route/v1/driving/"+
-    coords+
-    "?overview=full&geometries=geojson&steps=false&alternatives="+
-    (alternatives ? "true":"false");
-
-  const response=await fetch(url);
-
-  if(!response.ok) throw new Error("Road routing service failed.");
-
-  const data=await response.json();
-
-  if(data.code!=="Ok" || !data.routes || !data.routes.length){
-    throw new Error("No drivable road route was found.");
-  }
-
-  return alternatives ? data.routes : data.routes[0];
+async function getRoadRoute(points,alt=false){
+  const c=points.map(p=>`${p.lon},${p.lat}`).join(";");
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${c}?overview=full&geometries=geojson&steps=false&alternatives=${alt}`);
+  if(!r.ok)throw new Error("Road routing service failed.");
+  const d=await r.json();
+  if(d.code!=="Ok"||!d.routes?.length)throw new Error("No drivable road route was found.");
+  return alt?d.routes:d.routes[0];
 }
-
 function haversineKm(a,b){
-  const R=6371;
-  const dLat=(b.lat-a.lat)*Math.PI/180;
-  const dLon=(b.lon-a.lon)*Math.PI/180;
-  const x=Math.sin(dLat/2)**2+
-    Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+  const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(x));
 }
-
-function pointAtFraction(coords,f){
-  const total=[];
-  let sum=0;
-  for(let i=1;i<coords.length;i++){
-    const a={lat:coords[i-1][1],lon:coords[i-1][0]};
-    const b={lat:coords[i][1],lon:coords[i][0]};
-    const d=haversineKm(a,b); total.push(d); sum+=d;
-  }
-  let target=sum*f, acc=0;
-  for(let i=1;i<coords.length;i++){
-    const d=total[i-1];
-    if(acc+d>=target){
-      const t=d ? (target-acc)/d : 0;
-      return {
-        lat:coords[i-1][1]+(coords[i][1]-coords[i-1][1])*t,
-        lon:coords[i-1][0]+(coords[i][0]-coords[i-1][0])*t,
-        prev:{lat:coords[i-1][1],lon:coords[i-1][0]},
-        next:{lat:coords[i][1],lon:coords[i][0]}
-      };
-    }
+function pointAtFraction(co,f){
+  const seg=[];let sum=0;
+  for(let i=1;i<co.length;i++){const d=haversineKm({lat:co[i-1][1],lon:co[i-1][0]},{lat:co[i][1],lon:co[i][0]});seg.push(d);sum+=d}
+  const target=sum*f;let acc=0;
+  for(let i=1;i<co.length;i++){
+    const d=seg[i-1];
+    if(acc+d>=target){const t=d?(target-acc)/d:0;
+      return {lat:co[i-1][1]+(co[i][1]-co[i-1][1])*t,lon:co[i-1][0]+(co[i][0]-co[i-1][0])*t,prev:{lat:co[i-1][1],lon:co[i-1][0]},next:{lat:co[i][1],lon:co[i][0]}}}
     acc+=d;
   }
-  const last=coords[coords.length-1];
-  return {lat:last[1],lon:last[0],prev:{lat:last[1],lon:last[0]},next:{lat:last[1],lon:last[0]}};
+  const l=co[co.length-1];return {lat:l[1],lon:l[0],prev:{lat:l[1],lon:l[0]},next:{lat:l[1],lon:l[0]}};
 }
-
-function offsetPoint(pt,offsetKm){
-  const dx=pt.next.lon-pt.prev.lon;
-  const dy=pt.next.lat-pt.prev.lat;
-  const len=Math.sqrt(dx*dx+dy*dy)||1;
-  const nx=-dy/len, ny=dx/len;
-  const kmPerLat=111.32;
-  const kmPerLon=111.32*Math.cos(pt.lat*Math.PI/180);
-  return {
-    lat:pt.lat+(ny*offsetKm/kmPerLat),
-    lon:pt.lon+(nx*offsetKm/kmPerLon)
-  };
+function offsetPoint(pt,km){
+  const dx=pt.next.lon-pt.prev.lon,dy=pt.next.lat-pt.prev.lat,len=Math.hypot(dx,dy)||1;
+  return {lat:pt.lat+(dx/len*km/111.32),lon:pt.lon+(-dy/len*km/(111.32*Math.cos(pt.lat*Math.PI/180)))};
 }
-
-async function prepareResearchRoutes(startPoint,destinationPoint){
-  const base=await getRoadRoute([startPoint,destinationPoint],true);
-  if(!base.length) throw new Error("No road route was returned.");
-
-  const candidates=base.map((road,index)=>({road,kind:"OSRM alternative",index}));
+async function prepareResearchRoutes(s,d){
+  const base=await getRoadRoute([s,d],true);
+  const cand=base.map(road=>({road,kind:"OSRM alternative"}));
   const primary=base[0];
-
-  /* OSRM often returns only one route. Build nearby corridor candidates from
-     the geometry of that actual route, rather than using fixed Kerala towns. */
-  if(base.length<3 && primary.geometry && primary.geometry.coordinates.length>4){
-    const fractions=[0.30,0.50,0.70];
-    const offsets=[1.2,-1.2,2.0,-2.0];
-    for(const f of fractions){
-      const p=pointAtFraction(primary.geometry.coordinates,f);
-      for(const off of offsets){
-        const via=offsetPoint(p,off);
-        try{
-          const r=await getRoadRoute([startPoint,via,destinationPoint],false);
-          if(r.distance > primary.distance*1.35) continue;
-          const distinctFromExisting=candidates.every(c=>{
-            const ratio=Math.abs(r.distance-c.road.distance)/Math.max(r.distance,c.road.distance);
-            return ratio>0.025;
-          });
-          if(distinctFromExisting){
-            candidates.push({road:r,kind:"Nearby road corridor",via});
-          }
-        }catch(e){ /* candidate may fall off the drivable network */ }
-        if(candidates.length>=3) break;
-      }
-      if(candidates.length>=3) break;
+  if(base.length<3&&primary.geometry.coordinates.length>4){
+    outer:for(const f of [.3,.5,.7])for(const off of [1.2,-1.2,2,-2]){
+      const via=offsetPoint(pointAtFraction(primary.geometry.coordinates,f),off);
+      try{
+        const r=await getRoadRoute([s,via,d],false);
+        if(r.distance>primary.distance*1.35)continue;
+        if(cand.every(c=>Math.abs(r.distance-c.road.distance)/Math.max(r.distance,c.road.distance)>.025))cand.push({road:r,kind:"Nearby road corridor"});
+      }catch(e){}
+      if(cand.length>=3)break outer;
     }
   }
-
-  /* Deduplicate by distance and keep the three most useful road alternatives. */
-  const unique=[];
-  for(const c of candidates){
-    if(unique.every(u=>Math.abs(c.road.distance-u.road.distance)/Math.max(c.road.distance,u.road.distance)>0.015)){
-      unique.push(c);
-    }
-    if(unique.length>=3) break;
+  const uniq=[];
+  for(const c of cand){
+    if(uniq.every(u=>Math.abs(c.road.distance-u.road.distance)/Math.max(c.road.distance,u.road.distance)>.015))uniq.push(c);
+    if(uniq.length>=3)break;
   }
-
-  return unique.map((item,index)=>{
-    const profile=routeData[index % routeData.length];
-    return {
-      ...profile,
-      Route:"Route "+(index+1),
-      Distance:item.road.distance/1000,
-      Duration:item.road.duration/60,
-      Geometry:item.road.geometry,
-      Points:[startPoint,destinationPoint],
-      Type:item.kind,
-      HasSafetyData:true
-    };
-  });
+  return uniq.map((it,i)=>({...routeData[i%routeData.length],Route:"Route "+(i+1),Distance:it.road.distance/1000,Duration:it.road.duration/60,Geometry:it.road.geometry,Points:[s,d],Type:it.kind}));
 }
+
+/* ---------- drawing & ambulance ---------- */
 function clearRoutes(){
-  routeLayers.forEach(l=>map.removeLayer(l));
-  routeLayers=[];
-  markerLayer.clearLayers();
+  stopAmbulance();
+  layers.forEach(l=>{map.removeLayer(l.glow);map.removeLayer(l.main)});
+  layers=[];markerLayer.clearLayers();
 }
-
-function drawRoutes(researchSorted,alternatives,startPoint,destinationPoint){
+function drawRoutes(routes,s,d){
   clearRoutes();
-
-  const bounds=[];
-
-  L.marker([startPoint.lat,startPoint.lon])
-    .bindPopup("<b>Start</b><br>"+startPoint.display)
-    .addTo(markerLayer);
-
-  L.marker([destinationPoint.lat,destinationPoint.lon])
-    .bindPopup("<b>Destination</b><br>"+destinationPoint.display)
-    .addTo(markerLayer);
-
-  bounds.push([startPoint.lat,startPoint.lon]);
-  bounds.push([destinationPoint.lat,destinationPoint.lon]);
-
-  /* Draw lower-ranked routes first so the highlighted safest route does not
-     hide the other genuine alternatives when their geometries are close. */
-  [...researchSorted].reverse().forEach((r,index)=>{
-    const highest=r===researchSorted[0];
-    const layer=L.geoJSON(r.Geometry,{
-      style:{
-        color:highest ? "#159447" : "#2563eb",
-        weight:highest ? 8 : 5,
-        opacity:highest ? .9 : .65,
-        dashArray:null
-      }
-    }).bindPopup(
-      "<b>"+r.Route+"</b><br>"+
-      "Type: Research Route<br>"+
-      "Actual road distance: <b>"+r.Distance.toFixed(2)+" km</b><br>"+
-      "Estimated driving time: <b>"+r.Duration.toFixed(1)+" min</b><br>"+
-      "AHP Safety Score: <b>"+r.SafetyScore.toFixed(4)+"</b>"+
-      (highest ? "<br><br><b>🟢 Highest AHP safety score</b>" : "")
-    ).addTo(map);
-
-    routeLayers.push(layer);
-    r.Points.forEach(p=>bounds.push([p.lat,p.lon]));
+  const b=L.latLngBounds([[s.lat,s.lon],[d.lat,d.lon]]);
+  routes.forEach((r,i)=>{
+    const col=COLORS[i%3];
+    const glow=L.geoJSON(r.Geometry,{style:{color:col,weight:14,opacity:.18,lineCap:"round",className:"route-main"},interactive:false}).addTo(map);
+    const main=L.geoJSON(r.Geometry,{style:{bubblingMouseEvents:false,color:col,weight:5,opacity:.85,lineCap:"round",lineJoin:"round",className:"route-main"}})
+      .bindPopup(`<b>${r.Route}</b>${i===0?" ✅ safest":""}<br>Distance: <b>${r.Distance.toFixed(2)} km</b><br>Drive time: <b>${r.Duration.toFixed(1)} min</b><br>AHP score: <b>${r.SafetyScore.toFixed(4)}</b>`).addTo(map);
+    main.on("click",()=>selectRoute(i));
+    layers.push({glow,main});b.extend(main.getBounds());
   });
-
-  /* Genuine direct alternatives: orange dashed lines.
-     They are displayed but NOT given invented safety attributes. */
-  alternatives.forEach((r,index)=>{
-    const layer=L.geoJSON(r.Geometry,{
-      style:{
-        color:"#f59e0b",
-        weight:4,
-        opacity:.75,
-        dashArray:"8 8"
-      }
-    }).bindPopup(
-      "<b>"+r.Route+"</b><br>"+
-      "Type: Real road alternative<br>"+
-      "Actual road distance: <b>"+r.Distance.toFixed(2)+" km</b><br>"+
-      "Estimated driving time: <b>"+r.Duration.toFixed(1)+" min</b><br>"+
-      "<span class='small'>AHP safety score not calculated because no "+
-      "flood/traffic/road-condition attributes were supplied for this alternative.</span>"
-    ).addTo(map);
-
-    routeLayers.push(layer);
-    r.Points.forEach(p=>bounds.push([p.lat,p.lon]));
-  });
-
-  if(bounds.length) map.fitBounds(bounds,{padding:[25,25]});
+  map.flyToBounds(b,{padding:[50,50],duration:1.6,easeLinearity:.2});
+  buildChips();selectRoute(0);
 }
+function buildChips(){
+  $("chips").innerHTML=scored.map((r,i)=>`<button class="chip" data-i="${i}"><i style="background:${COLORS[i%3]}"></i>${r.Route}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i,L_=layers[i],off=!c.classList.toggle("off");
+    [L_.glow,L_.main].forEach(l=>l.setStyle({opacity:off?(l===L_.glow?.18:.85):0}));
+  });
+}
+function selectRoute(i){
+  sel=i;
+  layers.forEach((l,k)=>{
+    const on=k===i,e=l.main.getElement?.()||l.main.getLayers()[0]?.getElement();
+    l.main.setStyle({weight:on?7:4,opacity:on?1:.4});
+    l.glow.setStyle({opacity:on?.32:.08});
+    if(on)l.main.bringToFront();
+    l.main.getLayers().forEach(p=>p.getElement()?.classList.remove("route-flow"));
+  });
+  // animated flow dots on the chosen route
+  layers[i].main.getLayers().forEach(p=>p.getElement()?.classList.add("route-flow"));
+  document.querySelectorAll(".rc").forEach((c,k)=>c.classList.toggle("sel",k===i));
+  startAmbulance(i);
+}
+function stopAmbulance(){
+  cancelAnimationFrame(raf);raf=null;anim=null;
+  if(amb){map.removeLayer(amb);amb=null}
+  if(trail){map.removeLayer(trail);trail=null}
+  $("hud").classList.add("off");
+}
+function startAmbulance(i){
+  stopAmbulance();
+  const r=scored[i],co=r.Geometry.coordinates,cum=[0];
+  for(let k=1;k<co.length;k++)cum.push(cum[k-1]+haversineKm({lat:co[k-1][1],lon:co[k-1][0]},{lat:co[k][1],lon:co[k][0]}));
+  const total=cum[cum.length-1]||1,col=COLORS[i%3];
+  trail=L.polyline([],{color:"#fff",weight:3,opacity:.9,lineCap:"round"}).addTo(map);
+  amb=L.marker([co[0][1],co[0][0]],{zIndexOffset:2000,interactive:false,icon:L.divIcon({className:"",iconSize:[46,46],iconAnchor:[23,23],html:'<div class="amb"><div class="glow"></div><div class="em">🚑</div></div>'})}).addTo(map);
+  anim={co,cum,total,t:0,dur:Math.min(24000,Math.max(9000,total*700)),last:performance.now(),idx:0,hold:0};
+  $("hudName").innerHTML=`🚑 Ambulance on <span style="color:${col}">${r.Route}</span>`;
+  $("hud").classList.remove("off");
+  raf=requestAnimationFrame(tick);
+}
+function tick(now){
+  if(!anim)return;
+  const dt=now-anim.last;anim.last=now;
+  if(anim.hold>0){anim.hold-=dt}
+  else if(!paused){
+    anim.t+=dt*speed/anim.dur;
+    if(anim.t>=1){anim.t=1;anim.hold=1400}
+  }
+  const {co,cum,total}=anim,target=anim.t*total;
+  let k=anim.idx;
+  if(anim.t===0||cum[k]>target)k=0;
+  while(k<cum.length-2&&cum[k+1]<target)k++;
+  anim.idx=k;
+  const seg=cum[k+1]-cum[k],f=seg?Math.min(1,(target-cum[k])/seg):0;
+  const lon=co[k][0]+(co[k+1][0]-co[k][0])*f,lat=co[k][1]+(co[k+1][1]-co[k][1])*f;
+  amb.setLatLng([lat,lon]);
+  const pts=co.slice(0,k+1).map(c=>[c[1],c[0]]);pts.push([lat,lon]);
+  if(k%2===0||anim.t===1)trail.setLatLngs(pts);else trail.addLatLng([lat,lon]);
+  const em=amb.getElement()?.querySelector(".em");
+  if(em)em.style.transform=co[k+1][0]>co[k][0]?"scaleX(-1)":"scaleX(1)";
+  if(!paused&&anim.t<1&&!map.getBounds().pad(-.1).contains([lat,lon]))map.panTo([lat,lon],{animate:true,duration:.8});
+  const rem=total-target;
+  $("hudBar").style.width=(anim.t*100)+"%";
+  $("hudKm").textContent=rem.toFixed(1)+" km left";
+  $("hudEta").textContent="ETA "+Math.max(0,scored[sel].Duration*(1-anim.t)).toFixed(1)+" min";
+  if(anim.hold<=0&&anim.t>=1){anim.t=0;anim.idx=0;trail.setLatLngs([])}
+  raf=requestAnimationFrame(tick);
+}
+function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"Resume":"Pause"}
+function setSpeed(s,btn){speed=s;document.querySelectorAll(".sp").forEach(b=>b.classList.toggle("on",b===btn))}
 
+/* ---------- panels ---------- */
 function renderWeights(){
-  const body=document.getElementById("weightTable");
-  body.innerHTML="";
-
-  Object.entries(AHP_WEIGHTS)
-    .sort((a,b)=>b[1]-a[1])
-    .forEach(([name,w])=>{
-      body.innerHTML+=
-        `<tr><td>${name}</td><td>${(w*100).toFixed(2)}%</td></tr>`;
-    });
+  $("weightTable").innerHTML=Object.entries(AHP_WEIGHTS).sort((a,b)=>b[1]-a[1]).map(([n,w])=>`<div class="wrow"><span>${n}</span><div class="bar"><i data-w="${w/.2436*100}"></i></div><b>${(w*100).toFixed(1)}%</b></div>`).join("");
+  setTimeout(()=>document.querySelectorAll("#weightTable i").forEach(i=>i.style.width=i.dataset.w+"%"),150);
+}
+function renderResults(rs){
+  const max=Math.max(...rs.map(r=>r.SafetyScore))||1;
+  $("resultsBody").innerHTML=rs.map((r,i)=>`<tr class="${i===0?"best":""}"><td><b>${i+1}</b></td><td>${r.Route} ${i===0?'<span class="badge">SAFEST</span>':""}</td><td>${r.Distance.toFixed(2)} km</td><td><b>${r.SafetyScore.toFixed(4)}</b></td><td>${esc(r.Flooding)}</td><td>${esc(r["Traffic Congestion"])}</td><td>${esc(r["Road Condition"])}</td><td>${esc(r["Road Width"])}</td><td>${esc(r["Road Blockages"])}</td><td>${esc(r["Hospital Accessibility"])}</td></tr>`).join("");
+  $("routeCards").innerHTML=rs.map((r,i)=>`<div class="rc" style="--c:${COLORS[i%3]};animation-delay:${i*.12}s" onclick="selectRoute(${i})">
+    <div class="top"><span>${r.Route}</span>${i===0?'<span class="badge">SAFEST</span>':`<span class="small">#${i+1}</span>`}</div>
+    <div class="score">${(r.SafetyScore*100).toFixed(1)}<span class="small"> /100</span></div>
+    <div class="bar"><i style="width:${r.SafetyScore*100}%"></i></div>
+    <div class="small" style="margin-top:8px">${r.Distance.toFixed(1)} km · ${r.Duration.toFixed(0)} min · ${r.Type}</div>
+    <div class="tags"><span>Flood: ${esc(r.Flooding)}</span><span>Traffic: ${esc(r["Traffic Congestion"])}</span><span>Blocks: ${esc(r["Road Blockages"])}</span></div></div>`).join("");
+  const sh=[...rs].sort((a,b)=>a.Distance-b.Distance)[0],sf=rs[0];
+  $("bestRoute").innerHTML=`<div class="route-box"><b>Safest route:</b> ${sf.Route} — score <b>${sf.SafetyScore.toFixed(4)}</b>, ${sf.Distance.toFixed(2)} km<br><span class="small">Shortest route: ${sh.Route} (${sh.Distance.toFixed(2)} km). Select a card to send the ambulance along any route.</span></div>`;
 }
 
-function renderResults(researchSorted,alternatives){
-  const routeCount=researchSorted.length;
-  const body=document.getElementById("resultsBody");
-  body.innerHTML="";
-
-  researchSorted.forEach((r,i)=>{
-    body.innerHTML+=`
-      <tr class="${i===0?"best":""}">
-        <td><b>${i+1}</b></td>
-        <td>${r.Route} ${i===0?'<span class="badge safe">SAFEST BY AHP</span>':""}</td>
-        <td>${r.Distance.toFixed(2)} km</td>
-        <td><b>${r.SafetyScore.toFixed(4)}</b></td>
-        <td>${r.Flooding}</td>
-        <td>${r["Traffic Congestion"]}</td>
-        <td>${r["Road Condition"]}</td>
-        <td>${r["Road Width"]}</td>
-        <td>${r["Road Blockages"]}</td>
-        <td>${r["Hospital Accessibility"]}</td>
-      </tr>`;
-  });
-
-  alternatives.forEach((r,i)=>{
-    body.innerHTML+=`
-      <tr>
-        <td>—</td>
-        <td>${r.Route} <span class="badge warn">ALTERNATIVE</span></td>
-        <td>${r.Distance.toFixed(2)} km</td>
-        <td>—</td>
-        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
-      </tr>`;
-  });
-
-  const shortest=[...researchSorted,...alternatives]
-    .sort((a,b)=>a.Distance-b.Distance)[0];
-
-  const safest=researchSorted[0];
-
-  document.getElementById("bestRoute").innerHTML=`
-    <div class="route-box">
-      <b>Highest AHP Safety Score among research routes:</b> ${safest.Route}<br>
-      Safety Score: <b>${safest.SafetyScore.toFixed(4)}</b><br>
-      Actual road distance: <b>${safest.Distance.toFixed(2)} km</b><br>
-      <span class="badge info">Shortest displayed road route: ${shortest.Route}
-      (${shortest.Distance.toFixed(2)} km)</span>
-    </div>`;
+/* ---------- endpoints ---------- */
+function setMarker(mode,lat,lon,quiet){
+  const old=mode==="start"?startMarker:destMarker;if(old)map.removeLayer(old);
+  const m=L.marker([lat,lon],{icon:pinIcon(mode==="start"?"#30d158":"#ff453a"),draggable:true,autoPan:true}).addTo(map);
+  m.bindTooltip(mode==="start"?"Start":"Destination",{direction:"top",offset:[0,-12],permanent:false});
+  m.on("dragend",()=>{const p=m.getLatLng();fillInput(mode,p.lat,p.lng);if(startMarker&&destMarker)calculateRoutes();});
+  if(mode==="start")startMarker=m;else destMarker=m;
+  if(!quiet)map.panTo([lat,lon],{animate:true,duration:.8});
+  updateHint();
 }
-
-let destinationSearchTimer=null;
-let startSearchTimer=null;
-let destinationMarker=null;
-let startMarker=null;
-let mapSelectionMode="destination";
-
-function setMapMode(mode){
-  mapSelectionMode=mode;
-  document.getElementById("status").innerHTML=
-    mode==="start" ? "📍 Click the map to choose the starting point." : "📍 Click the map to choose the destination.";
+function fillInput(mode,lat,lon){
+  const i=$(mode);i.value=`Map location (${lat.toFixed(5)}, ${lon.toFixed(5)})`;i.dataset.lat=lat;i.dataset.lon=lon;
 }
-
-function setEndpointFromMap(lat,lon,mode){
-  const id=mode==="start" ? "start" : "destination";
-  const input=document.getElementById(id);
-  input.value=`Selected map location (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
-  input.dataset.lat=lat; input.dataset.lon=lon;
-  document.getElementById(mode+"Suggestions").innerHTML="";
-
-  const old=mode==="start" ? startMarker : destinationMarker;
-  if(old) map.removeLayer(old);
-  const marker=L.marker([lat,lon]).addTo(map)
-    .bindPopup("<b>"+(mode==="start"?"Start":"Destination")+" selected</b><br>"+lat.toFixed(5)+", "+lon.toFixed(5))
-    .openPopup();
-  if(mode==="start") startMarker=marker; else destinationMarker=marker;
+function resetEndpoints(){
+  ["start","destination"].forEach(id=>{const i=$(id);i.value="";i.dataset.lat="";i.dataset.lon=""});
+  [startMarker,destMarker].forEach(m=>m&&map.removeLayer(m));startMarker=destMarker=null;
+  clearRoutes();$("chips").innerHTML="";$("routeCards").innerHTML="";$("resultsBody").innerHTML="";
 }
-
-async function searchEndpointSuggestions(query,mode){
-  if(query.length<3) return;
+function updateHint(){
+  const h=$("mapHint");if(!h)return;
+  const [c,t]=!startMarker?["#30d158","Tap the map to set your start"]:!destMarker?["#ff453a","Now tap the destination"]:["#0a84ff","Drag a pin to adjust · tap the map to start over"];
+  h.innerHTML=`<i style="background:${c};color:${c}"></i>${t}`;
+}
+function mapTap(lat,lon){
+  if(startMarker&&destMarker){resetEndpoints();$("status").innerHTML="Cleared. Tap the map to set a new start."}
+  if(!startMarker){
+    fillInput("start",lat,lon);$("startSuggestions").innerHTML="";setMarker("start",lat,lon,true);
+    $("status").innerHTML="Start set. Now tap the destination on the map.";
+  }else{
+    fillInput("destination",lat,lon);$("destinationSuggestions").innerHTML="";setMarker("destination",lat,lon,true);
+    calculateRoutes();
+  }
+}
+async function searchEndpointSuggestions(q,mode){
+  if(q.length<3)return;
   try{
-    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=in&q="+encodeURIComponent(query);
-    const response=await fetch(url,{headers:{"Accept":"application/json"}});
-    const data=await response.json();
-    const box=document.getElementById(mode+"Suggestions");
-    box.innerHTML=data.map(x=>`<div class="suggestion" data-lat="${x.lat}" data-lon="${x.lon}" data-name="${x.display_name.replace(/"/g,"&quot;")}">${x.display_name}</div>`).join("");
+    const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=in&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}});
+    const d=await r.json(),box=$(mode+"Suggestions");
+    box.innerHTML=d.map(x=>`<div class="suggestion" data-lat="${x.lat}" data-lon="${x.lon}" data-name="${esc(x.display_name)}">${esc(x.display_name)}</div>`).join("");
     box.querySelectorAll(".suggestion").forEach(el=>el.onclick=()=>{
-      const input=document.getElementById(mode);
-      input.value=el.dataset.name;
-      input.dataset.lat=el.dataset.lat; input.dataset.lon=el.dataset.lon;
-      box.innerHTML="";
-      const old=mode==="start" ? startMarker : destinationMarker;
-      if(old) map.removeLayer(old);
-      const marker=L.marker([Number(el.dataset.lat),Number(el.dataset.lon)])
-        .addTo(map).bindPopup("<b>"+(mode==="start"?"Start":"Destination")+"</b><br>"+el.dataset.name).openPopup();
-      if(mode==="start") startMarker=marker; else destinationMarker=marker;
+      const i=$(mode);i.value=el.dataset.name;i.dataset.lat=el.dataset.lat;i.dataset.lon=el.dataset.lon;box.innerHTML="";
+      setMarker(mode,+el.dataset.lat,+el.dataset.lon);if(startMarker&&destMarker)calculateRoutes();
     });
-  }catch(e){console.warn(mode+" search failed",e);}
+  }catch(e){console.warn(mode+" search failed",e)}
 }
-
-function wireEndpointInput(id,mode){
-  document.getElementById(id).addEventListener("input",function(){
-    this.dataset.lat=""; this.dataset.lon="";
-    const timer=mode==="start" ? "startSearchTimer" : "destinationSearchTimer";
-    clearTimeout(window[timer]);
-    window[timer]=setTimeout(()=>searchEndpointSuggestions(this.value.trim(),mode),350);
-  });
-}
-wireEndpointInput("start","start");
-wireEndpointInput("destination","destination");
-
-function clearEndpointMarkers(){
-  if(startMarker){map.removeLayer(startMarker);startMarker=null;}
-  if(destinationMarker){map.removeLayer(destinationMarker);destinationMarker=null;}
-}
+const timers={};
+["start","destination"].forEach(id=>$(id).addEventListener("input",function(){
+  this.dataset.lat="";this.dataset.lon="";clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>searchEndpointSuggestions(this.value.trim(),id),350);
+}));
 
 async function calculateRoutes(){
-  const status=document.getElementById("status");
-
+  const status=$("status"),btn=$("goBtn");
   try{
-    const startText=document.getElementById("start").value.trim();
-    const destinationText=document.getElementById("destination").value.trim();
-
-    if(!startText || !destinationText){
-      throw new Error("Please enter both a starting point and destination.");
-    }
-
-    status.innerHTML="Locating the selected start and destination...";
-
-    const start=(document.getElementById("start").dataset.lat && document.getElementById("start").dataset.lon)
-      ? {lat:Number(document.getElementById("start").dataset.lat),lon:Number(document.getElementById("start").dataset.lon),display:startText}
-      : await geocodeEndpoint(startText);
-    const destination=(document.getElementById("destination").dataset.lat && document.getElementById("destination").dataset.lon)
-      ? {lat:Number(document.getElementById("destination").dataset.lat),lon:Number(document.getElementById("destination").dataset.lon),display:destinationText}
-      : await geocodeEndpoint(destinationText);
-
-    status.innerHTML=
-      "Calculating genuine alternative road routes between your selected endpoints...";
-
-    const researchRoutes=
-      await prepareResearchRoutes(start,destination);
-
-    /* All routes returned by OSRM are genuine alternatives.
-       Do not make a second request and then accidentally discard them. */
-    const alternatives=[];
-
-    /*
-     * Only Distance has changed: it is now the actual road-network distance.
-     * All six qualitative attributes and all AHP weights remain unchanged.
-     */
-    const scored=calculateScores(researchRoutes)
-      .sort((a,b)=>b.SafetyScore-a.SafetyScore);
-
-    renderResults(scored,alternatives);
-    drawRoutes(scored,alternatives,start,destination);
-
-    status.innerHTML=
-      "✓ Start and destination used directly as routing endpoints.<br>"+
-      "✓ No Kottayam, Ithithanam, or other study location is forced as a waypoint.<br>"+
-      "✓ Actual road-network distance calculated.<br>"+
-      "✓ Existing safety data unchanged.<br>"+
-      "✓ Survey-derived AHP weights unchanged.<br>"+
-      "✓ Distinct OSRM alternatives are displayed; if OSRM returns only one, nearby drivable corridor alternatives are searched automatically.";
-
-  }catch(error){
-    console.error(error);
-    status.innerHTML=
-      '<span class="error">Routing error:</span> '+error.message;
-    status.className="status";
-  }
+    const st=$("start"),de=$("destination"),sT=st.value.trim(),dT=de.value.trim();
+    if(!sT||!dT)throw new Error("Please enter both a starting point and destination.");
+    btn.classList.add("loading");
+    status.innerHTML="Locating your start and destination…";
+    const s=st.dataset.lat?{lat:+st.dataset.lat,lon:+st.dataset.lon,display:sT}:await geocodeEndpoint(sT);
+    const d=de.dataset.lat?{lat:+de.dataset.lat,lon:+de.dataset.lon,display:dT}:await geocodeEndpoint(dT);
+    status.innerHTML="Finding real road alternatives…";
+    scored=calculateScores(await prepareResearchRoutes(s,d)).sort((a,b)=>b.SafetyScore-a.SafetyScore);
+    if(!startMarker)setMarker("start",s.lat,s.lon,true);
+    if(!destMarker)setMarker("destination",d.lat,d.lon,true);
+    renderResults(scored);
+    drawRoutes(scored,s,d);
+    status.innerHTML=`✓ ${scored.length} road routes found and ranked.<br>✓ Ambulance is live on the safest route. Tap a route card to switch.`;
+    $("bestRoute").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(e){
+    console.error(e);status.innerHTML='<span class="error">Routing error:</span> '+esc(e.message);
+  }finally{btn.classList.remove("loading")}
 }
 
-/* ============================================================
-   ROAD DATASET UPLOAD
-   ============================================================ */
-
-document.getElementById("fileInput").addEventListener("change",async function(e){
-  const file=e.target.files[0];
-  if(!file) return;
-
+/* ---------- dataset upload ---------- */
+$("fileInput").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
   try{
-    const buffer=await file.arrayBuffer();
-    const workbook=XLSX.read(buffer,{type:"array"});
-    const sheet=workbook.Sheets[workbook.SheetNames[0]];
-    const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
-
-    if(!rows.length) throw new Error("The uploaded dataset is empty.");
-
-    const required=[
-      "Route","Flooding","Traffic Congestion","Road Condition",
-      "Road Width","Road Blockages","Hospital Accessibility"
-    ];
-
-    const headers=Object.keys(rows[0]);
-    const missing=required.filter(x=>!headers.includes(x));
-
-    if(missing.length){
-      throw new Error("Missing columns: "+missing.join(", "));
-    }
-
-    routeData=rows.map((row,i)=>({
-      Route:row.Route || "Route "+(i+1),
-      ViaPoints:routeData[i]?.ViaPoints || [],
-      Distance:0,
-      Flooding:row.Flooding,
-      "Traffic Congestion":row["Traffic Congestion"],
-      "Road Condition":row["Road Condition"],
-      "Road Width":row["Road Width"],
-      "Road Blockages":row["Road Blockages"],
-      "Hospital Accessibility":row["Hospital Accessibility"]
-    }));
-
-    document.getElementById("status").innerHTML=
-      "✓ Dataset loaded: "+rows.length+" route records.<br>"+
-      "Click <b>Calculate Real Routes & Safety</b> to route and rank them.";
-
-  }catch(err){
-    document.getElementById("status").innerHTML=
-      '<span class="error">Dataset error:</span> '+err.message;
-  }
+    const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+    if(!rows.length)throw new Error("The uploaded dataset is empty.");
+    const req=["Route","Flooding","Traffic Congestion","Road Condition","Road Width","Road Blockages","Hospital Accessibility"];
+    const miss=req.filter(x=>!Object.keys(rows[0]).includes(x));
+    if(miss.length)throw new Error("Missing columns: "+miss.join(", "));
+    routeData=rows.map((r,i)=>({Route:r.Route||"Route "+(i+1),Distance:0,Flooding:r.Flooding,"Traffic Congestion":r["Traffic Congestion"],"Road Condition":r["Road Condition"],"Road Width":r["Road Width"],"Road Blockages":r["Road Blockages"],"Hospital Accessibility":r["Hospital Accessibility"]}));
+    $("status").innerHTML=`✓ Dataset loaded: ${rows.length} route records.<br>Select <b>Find safest route</b> to rank them.`;
+  }catch(err){$("status").innerHTML='<span class="error">Dataset error:</span> '+esc(err.message)}
 });
 
 function loadDemo(){
-  routeData=[
-    {Route:"Route 1",Flooding:"Low","Traffic Congestion":"Medium","Road Condition":"Good","Road Width":"Wide","Road Blockages":"None","Hospital Accessibility":"Direct"},
-    {Route:"Route 2",Flooding:"Medium","Traffic Congestion":"Low","Road Condition":"Fair","Road Width":"Wide","Road Blockages":"Minor","Hospital Accessibility":"Moderate"},
-    {Route:"Route 3",Flooding:"High","Traffic Congestion":"Medium","Road Condition":"Fair","Road Width":"Medium","Road Blockages":"Major","Hospital Accessibility":"Indirect"}
-  ];
-  document.getElementById("start").value="";
-  document.getElementById("destination").value="";
-  document.getElementById("start").dataset.lat=""; document.getElementById("start").dataset.lon="";
-  document.getElementById("destination").dataset.lat=""; document.getElementById("destination").dataset.lon="";
-  document.getElementById("fileInput").value="";
-  clearEndpointMarkers();
-  setMapMode("destination");
-  document.getElementById("status").innerHTML=
-    "Demo safety data restored. Enter any start and destination, then calculate.";
+  routeData=demoData();$("fileInput").value="";resetEndpoints();updateHint();
+  $("status").innerHTML="Demo safety data restored. Tap the map to set a start and destination.";
 }
 
 renderWeights();
