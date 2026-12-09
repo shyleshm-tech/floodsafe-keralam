@@ -104,6 +104,16 @@ tbody tr:hover td{background:rgba(255,255,255,.06)}
 .route-flow{stroke-dasharray:2 18;stroke-linecap:round;animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-20}}
 .route-main{transition:opacity .5s}
+.flood-zone{animation:tide 5s ease-in-out infinite}
+@keyframes tide{50%{fill-opacity:.62;stroke-dashoffset:-24}}
+.flood-run{stroke-dasharray:10 8;stroke-linecap:round;animation:flow 1.2s linear infinite}
+.rlabel{transform:translate(-50%,-50%);padding:5px 11px;border-radius:20px;background:rgba(40,40,48,.7);backdrop-filter:blur(18px);border:.5px solid var(--edge);border-left:4px solid var(--c);font-size:11px;font-weight:600;white-space:nowrap;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;width:max-content;transition:opacity .4s}
+.hud .alert{display:none;margin:0 0 10px;padding:8px 11px;border-radius:12px;background:rgba(10,132,255,.32);font-size:12px;font-weight:600}
+.hud .alert.on{display:block;animation:pop .4s var(--spring)}
+.frow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:.5px solid rgba(255,255,255,.08);font-size:12px;cursor:pointer;transition:background .3s;border-radius:10px}
+.frow:hover{background:rgba(255,255,255,.08)}.frow i{width:11px;height:11px;border-radius:50%;flex:none}
+.frow span{margin-left:auto;color:var(--mute)}
+#floodList{max-height:230px;overflow:auto;margin-top:6px}
 @media(max-width:980px){.grid{grid-template-columns:1fr}#map{height:540px}.hud{width:210px}.chips{top:auto;bottom:70px;right:14px;max-width:80%}.maphint{font-size:12px;white-space:normal;text-align:center;width:86%}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
@@ -138,6 +148,12 @@ tbody tr:hover td{background:rgba(255,255,255,.06)}
   </div>
 
   <div class="card">
+    <h3>2018 flood record <span class="badge">ASSUMED</span></h3>
+    <p class="small">Live flood data isn't available, so flooding is assumed from the August 2018 Kerala floods. Zones are approximate areas reported as inundated. Each route's Flooding level comes from how much of it crosses these zones. Tap a zone to see it.</p>
+    <div id="floodList"></div>
+  </div>
+
+  <div class="card">
     <h3>AHP weights</h3>
     <p class="small">Geometric-mean aggregation of 20 survey responses (CR = 0.028).</p>
     <div id="weightTable"></div>
@@ -155,6 +171,7 @@ tbody tr:hover td{background:rgba(255,255,255,.06)}
     <div class="hud off" id="hud">
       <b id="hudName">🚑 Ambulance</b>
       <div class="meta"><span id="hudKm">—</span><span id="hudEta">—</span></div>
+      <div class="alert" id="hudAlert"></div>
       <div class="bar"><i id="hudBar" style="width:0"></i></div>
       <div class="ctl">
         <button class="secondary" id="pauseBtn" onclick="togglePause()">Pause</button>
@@ -187,6 +204,33 @@ const demoData=()=>[
  {Route:"Route 2",Flooding:"Medium","Traffic Congestion":"Low","Road Condition":"Fair","Road Width":"Wide","Road Blockages":"Minor","Hospital Accessibility":"Moderate"},
  {Route:"Route 3",Flooding:"High","Traffic Congestion":"Medium","Road Condition":"Fair","Road Width":"Medium","Road Blockages":"Major","Hospital Accessibility":"Indirect"}];
 let routeData=demoData();
+/* Approximate areas inundated in the Aug 2018 Kerala floods (s: 3 high, 2 moderate, 1 low).
+   Assumed from public flood reports, NOT an official GIS layer. Replace with KSDMA data when available. */
+const FLOOD_2018=[
+ {n:"Kuttanad (Alappuzha)",lat:9.42,lon:76.41,r:11,s:3,note:"Whole region under water for weeks"},
+ {n:"Alappuzha town",lat:9.49,lon:76.33,r:4,s:2,note:"Canal and low-lying road flooding"},
+ {n:"Haripad",lat:9.28,lon:76.46,r:4,s:2,note:"Achankovil river overflow"},
+ {n:"Chengannur–Pandanad",lat:9.31,lon:76.57,r:5,s:3,note:"Among the worst-hit; Pampa and Achankovil overflow"},
+ {n:"Aranmula–Kozhencherry",lat:9.32,lon:76.69,r:4.5,s:3,note:"Pampa river peak flooding"},
+ {n:"Ranni",lat:9.38,lon:76.78,r:4.5,s:3,note:"Pampa flooding after dam releases"},
+ {n:"Thiruvalla",lat:9.38,lon:76.575,r:4,s:2,note:"Manimala and Pampa flooding"},
+ {n:"Changanassery",lat:9.445,lon:76.54,r:4,s:2,note:"Roads and town flooded"},
+ {n:"Kumarakom–Aymanam",lat:9.62,lon:76.43,r:6,s:3,note:"Vembanad backwater inundation"},
+ {n:"Kottayam–Ithithanam",lat:9.575,lon:76.535,r:4.5,s:2,note:"Meenachil river flooding, Thazhathangady"},
+ {n:"Pala",lat:9.71,lon:76.68,r:3.5,s:2,note:"Meenachil river flooding"},
+ {n:"Vaikom",lat:9.75,lon:76.395,r:4,s:2,note:"Low-lying coastal flooding"},
+ {n:"Muvattupuzha",lat:9.99,lon:76.58,r:3.5,s:2,note:"Muvattupuzha river flooding"},
+ {n:"Perumbavoor–Kalady",lat:10.12,lon:76.46,r:5,s:3,note:"Periyar flooding; one of the worst-hit areas"},
+ {n:"Aluva",lat:10.10,lon:76.355,r:4.5,s:3,note:"Periyar flooding; Aluva Shiva temple submerged"},
+ {n:"North Paravur",lat:10.145,lon:76.225,r:4,s:3,note:"Periyar and Chalakudy delta flooding"},
+ {n:"Chalakudy",lat:10.31,lon:76.335,r:4.5,s:3,note:"Chalakudy river flood"},
+ {n:"Mala",lat:10.235,lon:76.26,r:4,s:3,note:"Chalakudy river and canal flooding"},
+ {n:"Kodungallur",lat:10.225,lon:76.2,r:3.5,s:2,note:"Coastal river flooding"},
+ {n:"Cheruthoni–Idukki",lat:9.84,lon:76.97,r:4,s:2,note:"Dam releases and landslides"},
+ {n:"Kalpetta (Wayanad)",lat:11.61,lon:76.08,r:4,s:2,note:"Flash flood and landslide area"}
+];
+const SEV={3:{n:"High",c:"#1d4ed8",o:.42},2:{n:"Moderate",c:"#38bdf8",o:.32},1:{n:"Low",c:"#a5f3fc",o:.26}};
+let floodGroup=L.layerGroup(),labelGroup=L.layerGroup(),floodOverlay=null,hidden=new Set();
 const COLORS=["#30d158","#0a84ff","#ff453a"];
 let map,layers=[],scored=[],sel=0,markerLayer=L.layerGroup(),mapSelectionMode="destination";
 let startMarker=null,destMarker=null,amb=null,trail=null,raf=null,paused=false,speed=1,anim=null;
@@ -196,12 +240,12 @@ const $=id=>document.getElementById(id);
 const pinIcon=(c,e)=>L.divIcon({className:"",iconSize:[20,20],iconAnchor:[10,10],html:`<div class="pin" style="background:${c};color:${c}"></div>`});
 
 function initMap(){
-  map=L.map("map",{zoomAnimation:true,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:90}).setView([9.50,76.55],11);
+  map=L.map("map",{zoomAnimation:true,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:90}).setView([9.75,76.5],9.5);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
   markerLayer.addTo(map);
   L.control.scale().addTo(map);
   const lg=L.control({position:"bottomright"});
-  lg.onAdd=()=>{const d=L.DomUtil.create("div","legend");d.innerHTML="<b>Routes</b><br><span style='color:#30d158'>●</span> Safest by AHP<br><span style='color:#0a84ff'>●</span> Second<br><span style='color:#ff453a'>●</span> Third<br>🚑 Live ambulance";return d};
+  lg.onAdd=()=>{const d=L.DomUtil.create("div","legend");d.innerHTML="<b>Routes</b><br><span style='color:#30d158'>●</span> Safest by AHP<br><span style='color:#0a84ff'>●</span> Second<br><span style='color:#ff453a'>●</span> Third<br>🚑 Live ambulance<br><span style='color:#38bdf8'>◉</span> 2018 flood zone<br><span style='color:#64d2ff'>┅</span> Flooded stretch";return d};
   lg.addTo(map);
   map.on("click",e=>mapTap(e.latlng.lat,e.latlng.lng));
   updateHint();
@@ -257,67 +301,111 @@ function offsetPoint(pt,km){
   const dx=pt.next.lon-pt.prev.lon,dy=pt.next.lat-pt.prev.lat,len=Math.hypot(dx,dy)||1;
   return {lat:pt.lat+(dx/len*km/111.32),lon:pt.lon+(-dy/len*km/(111.32*Math.cos(pt.lat*Math.PI/180)))};
 }
-async function prepareResearchRoutes(s,d){
-  const base=await getRoadRoute([s,d],true);
-  const cand=base.map(road=>({road,kind:"OSRM alternative"}));
-  const primary=base[0];
-  if(base.length<3&&primary.geometry.coordinates.length>4){
-    outer:for(const f of [.3,.5,.7])for(const off of [1.2,-1.2,2,-2]){
-      const via=offsetPoint(pointAtFraction(primary.geometry.coordinates,f),off);
+const kmApprox=(p,q)=>Math.hypot((p[1]-q[1])*111.32,(p[0]-q[0])*111.32*Math.cos(p[1]*Math.PI/180));
+function distinctFrom(co,others){
+  const n=30,smp=Array.from({length:n},(_,i)=>co[Math.floor(i*(co.length-1)/(n-1))]);
+  return others.every(oc=>{
+    let far=0;
+    for(const p of smp){let m=1e9;for(const q of oc){const d=kmApprox(p,q);if(d<m)m=d;if(m<.6)break}if(m>=.6)far++}
+    return far/n>=.2;   /* at least 20% of the route runs >600 m from the other route */
+  });
+}
+async function prepareResearchRoutes(s,d,status){
+  const base=await getRoadRoute([s,d],true),cand=[];
+  const add=(road,kind)=>{if(cand.length<3&&distinctFrom(road.geometry.coordinates,cand.map(c=>c.road.geometry.coordinates))){cand.push({road,kind});return true}return false};
+  base.forEach(r=>add(r,"OSRM alternative"));
+  const primary=base[0],co=primary.geometry.coordinates,km=primary.distance/1000;
+  if(cand.length<3&&co.length>4){
+    outer:for(const o of [.08,.15,.25,.35])for(const f of [.5,.3,.7])for(const sg of [1,-1]){
+      if(status)status.innerHTML=`Searching for distinct road corridors… (${cand.length}/3 found)`;
       try{
+        const via=offsetPoint(pointAtFraction(co,f),Math.max(1,o*km)*sg);
         const r=await getRoadRoute([s,via,d],false);
-        if(r.distance>primary.distance*1.35)continue;
-        if(cand.every(c=>Math.abs(r.distance-c.road.distance)/Math.max(r.distance,c.road.distance)>.025))cand.push({road:r,kind:"Nearby road corridor"});
+        if(r.distance<=primary.distance*1.8)add(r,"Alternative corridor");
       }catch(e){}
       if(cand.length>=3)break outer;
     }
   }
-  const uniq=[];
-  for(const c of cand){
-    if(uniq.every(u=>Math.abs(c.road.distance-u.road.distance)/Math.max(c.road.distance,u.road.distance)>.015))uniq.push(c);
-    if(uniq.length>=3)break;
+  return cand.map((it,i)=>({...routeData[i%routeData.length],Route:"Route "+(i+1),Distance:it.road.distance/1000,Duration:it.road.duration/60,Geometry:it.road.geometry,Points:[s,d],Type:it.kind}));
+}
+
+/* ---------- 2018 flood exposure ---------- */
+function zoneAt(lat,lon){let best=null;for(const z of FLOOD_2018)if(haversineKm({lat,lon},{lat:z.lat,lon:z.lon})<=z.r&&(!best||z.s>best.s))best=z;return best}
+function floodExposure(r){
+  const co=r.Geometry.coordinates,runs=[],names={};let cur=[],tot=0,wet=0;
+  for(let i=1;i<co.length;i++){
+    const a={lat:co[i-1][1],lon:co[i-1][0]},b={lat:co[i][1],lon:co[i][0]},d=haversineKm(a,b);tot+=d;
+    const z=zoneAt((a.lat+b.lat)/2,(a.lon+b.lon)/2);
+    if(z){wet+=d;names[z.n]=1;if(!cur.length)cur.push([a.lat,a.lon]);cur.push([b.lat,b.lon])}
+    else if(cur.length){runs.push(cur);cur=[]}
   }
-  return uniq.map((it,i)=>({...routeData[i%routeData.length],Route:"Route "+(i+1),Distance:it.road.distance/1000,Duration:it.road.duration/60,Geometry:it.road.geometry,Points:[s,d],Type:it.kind}));
+  if(cur.length)runs.push(cur);
+  const pct=tot?wet/tot:0;
+  return {...r,FloodKm:wet,FloodPct:pct,FloodRuns:runs,FloodZones:Object.keys(names),Flooding:pct>=.15?"High":pct>=.03?"Medium":"Low"};
+}
+function drawFloodZones(){
+  FLOOD_2018.forEach(z=>{const v=SEV[z.s];
+    L.circle([z.lat,z.lon],{radius:z.r*1000,color:v.c,weight:1.5,dashArray:"4 6",fillColor:v.c,fillOpacity:v.o,className:"flood-zone",interactive:false}).addTo(floodGroup)});
+  floodGroup.addTo(map);labelGroup.addTo(map);
+}
+function renderFloodList(){
+  $("floodList").innerHTML=[...FLOOD_2018].sort((a,b)=>b.s-a.s).map((z,i)=>`<div class="frow" data-i="${FLOOD_2018.indexOf(z)}"><i style="background:${SEV[z.s].c}"></i>${z.n}<span>${SEV[z.s].n}</span></div>`).join("");
+  document.querySelectorAll(".frow").forEach(r=>r.onclick=()=>{
+    const z=FLOOD_2018[+r.dataset.i];map.flyTo([z.lat,z.lon],11,{duration:1.4});
+    L.popup().setLatLng([z.lat,z.lon]).setContent(`<b>🌊 ${z.n}</b><br>2018 flood severity: <b>${SEV[z.s].n}</b><br>${z.note}<br><span class="small">Assumed from 2018 flood records</span>`).openOn(map);
+  });
 }
 
 /* ---------- drawing & ambulance ---------- */
 function clearRoutes(){
   stopAmbulance();
-  layers.forEach(l=>{map.removeLayer(l.glow);map.removeLayer(l.main)});
-  layers=[];markerLayer.clearLayers();
+  layers.forEach(l=>map.removeLayer(l.main));layers=[];hidden.clear();
+  labelGroup.clearLayers();markerLayer.clearLayers();
+  if(floodOverlay){map.removeLayer(floodOverlay);floodOverlay=null}
 }
+const WIDTHS=[11,8,5],LABEL_AT=[.5,.35,.65];
 function drawRoutes(routes,s,d){
   clearRoutes();
   const b=L.latLngBounds([[s.lat,s.lon],[d.lat,d.lon]]);
+  /* Concentric widths (widest underneath) so every route stays visible even where roads overlap. */
   routes.forEach((r,i)=>{
     const col=COLORS[i%3];
-    const glow=L.geoJSON(r.Geometry,{style:{color:col,weight:14,opacity:.18,lineCap:"round",className:"route-main"},interactive:false}).addTo(map);
-    const main=L.geoJSON(r.Geometry,{style:{bubblingMouseEvents:false,color:col,weight:5,opacity:.85,lineCap:"round",lineJoin:"round",className:"route-main"}})
-      .bindPopup(`<b>${r.Route}</b>${i===0?" ✅ safest":""}<br>Distance: <b>${r.Distance.toFixed(2)} km</b><br>Drive time: <b>${r.Duration.toFixed(1)} min</b><br>AHP score: <b>${r.SafetyScore.toFixed(4)}</b>`).addTo(map);
+    const main=L.geoJSON(r.Geometry,{style:{bubblingMouseEvents:false,color:col,weight:WIDTHS[i],opacity:.9,lineCap:"round",lineJoin:"round",className:"route-main"}})
+      .bindPopup(`<b>${r.Route}</b>${i===0?" ✅ safest":""}<br>Distance: <b>${r.Distance.toFixed(2)} km</b><br>Drive time: <b>${r.Duration.toFixed(1)} min</b><br>Flooded (2018): <b>${r.FloodKm.toFixed(1)} km</b><br>AHP score: <b>${r.SafetyScore.toFixed(4)}</b>`).addTo(map);
     main.on("click",()=>selectRoute(i));
-    layers.push({glow,main});b.extend(main.getBounds());
+    const p=pointAtFraction(r.Geometry.coordinates,LABEL_AT[i]);
+    const label=L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",iconSize:null,html:`<div class="rlabel" style="--c:${col}">${r.Route} · ${r.Distance.toFixed(1)} km</div>`}),zIndexOffset:500}).addTo(labelGroup);
+    label.on("click",()=>selectRoute(i));
+    layers.push({main,label});b.extend(main.getBounds());
   });
-  map.flyToBounds(b,{padding:[50,50],duration:1.6,easeLinearity:.2});
+  map.flyToBounds(b,{padding:[60,60],duration:1.8,easeLinearity:.2});
   buildChips();selectRoute(0);
 }
 function buildChips(){
-  $("chips").innerHTML=scored.map((r,i)=>`<button class="chip" data-i="${i}"><i style="background:${COLORS[i%3]}"></i>${r.Route}</button>`).join("");
-  $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
-    const i=+c.dataset.i,L_=layers[i],off=!c.classList.toggle("off");
-    [L_.glow,L_.main].forEach(l=>l.setStyle({opacity:off?(l===L_.glow?.18:.85):0}));
+  $("chips").innerHTML=`<button class="chip${map.hasLayer(floodGroup)?"":" off"}" data-f="1"><i style="background:#38bdf8"></i>🌊 2018 flood zones</button>`+
+    scored.map((r,i)=>`<button class="chip" data-i="${i}"><i style="background:${COLORS[i%3]}"></i>${r.Route}</button>`).join("");
+  $("chips").querySelector("[data-f]").onclick=function(){
+    const off=this.classList.toggle("off");off?map.removeLayer(floodGroup):floodGroup.addTo(map);
+  };
+  $("chips").querySelectorAll("[data-i]").forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i,off=c.classList.toggle("off");
+    off?hidden.add(i):hidden.delete(i);
+    off?map.removeLayer(layers[i].label):layers[i].label.addTo(labelGroup);
+    selectRoute(sel);
   });
 }
 function selectRoute(i){
   sel=i;
   layers.forEach((l,k)=>{
-    const on=k===i,e=l.main.getElement?.()||l.main.getLayers()[0]?.getElement();
-    l.main.setStyle({weight:on?7:4,opacity:on?1:.4});
-    l.glow.setStyle({opacity:on?.32:.08});
-    if(on)l.main.bringToFront();
+    l.main.setStyle({opacity:hidden.has(k)?0:(k===i?.95:.5)});
     l.main.getLayers().forEach(p=>p.getElement()?.classList.remove("route-flow"));
   });
-  // animated flow dots on the chosen route
   layers[i].main.getLayers().forEach(p=>p.getElement()?.classList.add("route-flow"));
+  if(floodOverlay){map.removeLayer(floodOverlay);floodOverlay=null}
+  const runs=scored[i].FloodRuns;
+  if(runs.length)floodOverlay=L.layerGroup([
+    L.polyline(runs,{color:"#fff",weight:14,opacity:.2,interactive:false}),
+    L.polyline(runs,{color:"#64d2ff",weight:6,opacity:1,interactive:false,className:"flood-run"})]).addTo(map);
   document.querySelectorAll(".rc").forEach((c,k)=>c.classList.toggle("sel",k===i));
   startAmbulance(i);
 }
@@ -344,7 +432,7 @@ function tick(now){
   const dt=now-anim.last;anim.last=now;
   if(anim.hold>0){anim.hold-=dt}
   else if(!paused){
-    anim.t+=dt*speed/anim.dur;
+    anim.t+=dt*speed*(anim.mul||1)/anim.dur;
     if(anim.t>=1){anim.t=1;anim.hold=1400}
   }
   const {co,cum,total}=anim,target=anim.t*total;
@@ -355,6 +443,9 @@ function tick(now){
   const seg=cum[k+1]-cum[k],f=seg?Math.min(1,(target-cum[k])/seg):0;
   const lon=co[k][0]+(co[k+1][0]-co[k][0])*f,lat=co[k][1]+(co[k+1][1]-co[k][1])*f;
   amb.setLatLng([lat,lon]);
+  const fz=zoneAt(lat,lon),al=$("hudAlert");
+  anim.mul=fz?.55:1;al.classList.toggle("on",!!fz);
+  if(fz)al.textContent=`🌊 Flooded: ${fz.n}. Slowing down`;
   const pts=co.slice(0,k+1).map(c=>[c[1],c[0]]);pts.push([lat,lon]);
   if(k%2===0||anim.t===1)trail.setLatLngs(pts);else trail.addLatLng([lat,lon]);
   const em=amb.getElement()?.querySelector(".em");
@@ -377,13 +468,14 @@ function renderWeights(){
 }
 function renderResults(rs){
   const max=Math.max(...rs.map(r=>r.SafetyScore))||1;
-  $("resultsBody").innerHTML=rs.map((r,i)=>`<tr class="${i===0?"best":""}"><td><b>${i+1}</b></td><td>${r.Route} ${i===0?'<span class="badge">SAFEST</span>':""}</td><td>${r.Distance.toFixed(2)} km</td><td><b>${r.SafetyScore.toFixed(4)}</b></td><td>${esc(r.Flooding)}</td><td>${esc(r["Traffic Congestion"])}</td><td>${esc(r["Road Condition"])}</td><td>${esc(r["Road Width"])}</td><td>${esc(r["Road Blockages"])}</td><td>${esc(r["Hospital Accessibility"])}</td></tr>`).join("");
+  $("resultsBody").innerHTML=rs.map((r,i)=>`<tr class="${i===0?"best":""}"><td><b>${i+1}</b></td><td>${r.Route} ${i===0?'<span class="badge">SAFEST</span>':""}</td><td>${r.Distance.toFixed(2)} km</td><td><b>${r.SafetyScore.toFixed(4)}</b></td><td>${esc(r.Flooding)} (${r.FloodKm.toFixed(1)} km)</td><td>${esc(r["Traffic Congestion"])}</td><td>${esc(r["Road Condition"])}</td><td>${esc(r["Road Width"])}</td><td>${esc(r["Road Blockages"])}</td><td>${esc(r["Hospital Accessibility"])}</td></tr>`).join("");
   $("routeCards").innerHTML=rs.map((r,i)=>`<div class="rc" style="--c:${COLORS[i%3]};animation-delay:${i*.12}s" onclick="selectRoute(${i})">
     <div class="top"><span>${r.Route}</span>${i===0?'<span class="badge">SAFEST</span>':`<span class="small">#${i+1}</span>`}</div>
     <div class="score">${(r.SafetyScore*100).toFixed(1)}<span class="small"> /100</span></div>
     <div class="bar"><i style="width:${r.SafetyScore*100}%"></i></div>
-    <div class="small" style="margin-top:8px">${r.Distance.toFixed(1)} km · ${r.Duration.toFixed(0)} min · ${r.Type}</div>
-    <div class="tags"><span>Flood: ${esc(r.Flooding)}</span><span>Traffic: ${esc(r["Traffic Congestion"])}</span><span>Blocks: ${esc(r["Road Blockages"])}</span></div></div>`).join("");
+    <div class="small" style="margin-top:8px">${r.Distance.toFixed(1)} km · ${r.Duration.toFixed(0)} min</div>
+    <div class="tags"><span>🌊 ${esc(r.Flooding)} · ${r.FloodKm.toFixed(1)} km</span><span>Traffic: ${esc(r["Traffic Congestion"])}</span><span>Blocks: ${esc(r["Road Blockages"])}</span></div>
+    <div class="small" style="margin-top:9px">${r.FloodZones.length?"Crosses: "+esc(r.FloodZones.slice(0,3).join(", "))+(r.FloodZones.length>3?" +"+(r.FloodZones.length-3)+" more":""):"Avoids all recorded 2018 flood zones"}</div></div>`).join("");
   const sh=[...rs].sort((a,b)=>a.Distance-b.Distance)[0],sf=rs[0];
   $("bestRoute").innerHTML=`<div class="route-box"><b>Safest route:</b> ${sf.Route} — score <b>${sf.SafetyScore.toFixed(4)}</b>, ${sf.Distance.toFixed(2)} km<br><span class="small">Shortest route: ${sh.Route} (${sh.Distance.toFixed(2)} km). Select a card to send the ambulance along any route.</span></div>`;
 }
@@ -404,7 +496,7 @@ function fillInput(mode,lat,lon){
 function resetEndpoints(){
   ["start","destination"].forEach(id=>{const i=$(id);i.value="";i.dataset.lat="";i.dataset.lon=""});
   [startMarker,destMarker].forEach(m=>m&&map.removeLayer(m));startMarker=destMarker=null;
-  clearRoutes();$("chips").innerHTML="";$("routeCards").innerHTML="";$("resultsBody").innerHTML="";
+  clearRoutes();scored=[];buildChips();$("routeCards").innerHTML="";$("resultsBody").innerHTML="";
 }
 function updateHint(){
   const h=$("mapHint");if(!h)return;
@@ -449,12 +541,12 @@ async function calculateRoutes(){
     const s=st.dataset.lat?{lat:+st.dataset.lat,lon:+st.dataset.lon,display:sT}:await geocodeEndpoint(sT);
     const d=de.dataset.lat?{lat:+de.dataset.lat,lon:+de.dataset.lon,display:dT}:await geocodeEndpoint(dT);
     status.innerHTML="Finding real road alternatives…";
-    scored=calculateScores(await prepareResearchRoutes(s,d)).sort((a,b)=>b.SafetyScore-a.SafetyScore);
+    scored=calculateScores((await prepareResearchRoutes(s,d,status)).map(floodExposure)).sort((a,b)=>b.SafetyScore-a.SafetyScore);
     if(!startMarker)setMarker("start",s.lat,s.lon,true);
     if(!destMarker)setMarker("destination",d.lat,d.lon,true);
     renderResults(scored);
     drawRoutes(scored,s,d);
-    status.innerHTML=`✓ ${scored.length} road routes found and ranked.<br>✓ Ambulance is live on the safest route. Tap a route card to switch.`;
+    status.innerHTML=`✓ ${scored.length} distinct road route${scored.length>1?"s":""} found and ranked.${scored.length<3?" (Only "+scored.length+" separate road corridor"+(scored.length>1?"s":"")+" exist between these points.)":""}<br>✓ Flooding level calculated from the 2018 flood zones each route crosses.<br>✓ Ambulance is live on the safest route. Tap a route card to switch.`;
     $("bestRoute").scrollIntoView({behavior:"smooth",block:"nearest"});
   }catch(e){
     console.error(e);status.innerHTML='<span class="error">Routing error:</span> '+esc(e.message);
@@ -483,6 +575,7 @@ function loadDemo(){
 
 renderWeights();
 initMap();
+drawFloodZones();renderFloodList();buildChips();
 </script>
 </body>
 </html>
